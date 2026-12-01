@@ -1,0 +1,44 @@
+column_name,data_type,role,description,source,transformation_or_derivation,notes_or_concerns
+order_id,str,key,Unique ID for each order.,orders.csv,None,"Primary key. One row per order, 0 duplicates."
+customer_id,str,excluded: ID,Customer ID attached to this one order.,orders.csv,None,"Every order gets its own customer_id, so it doesn't identify a person."
+order_status,str,excluded: leakage,"Where the order ended up (delivered, shipped, canceled, etc.).",orders.csv,None,Only known later. Used to decide which orders get a target.
+order_purchase_timestamp,datetime64[us],time,When the customer placed the order.,orders.csv,Converted to datetime,Used for the train/test split and to make purchase_month and purchase_dayofweek.
+order_approved_at,datetime64[us],excluded: after purchase,When the payment was approved.,orders.csv,Converted to datetime,Missing for 39 orders. Happens after the order is placed.
+order_delivered_carrier_date,datetime64[us],excluded: leakage,When the seller handed the package to the carrier.,orders.csv,Converted to datetime,Only known after shipping. 11 orders show pickup after delivery.
+order_delivered_customer_date,datetime64[us],excluded: leakage,When the customer got the order.,orders.csv,Converted to datetime,Blank for orders that weren't delivered. Used to build the target.
+order_estimated_delivery_date,datetime64[us],used to build target,Delivery date Olist promised at checkout.,orders.csv,Converted to datetime,Known at purchase. Used for the target and for promised_delivery_days.
+customer_unique_id,str,excluded: ID,ID for the actual person.,customers.csv,None,223 people placed more than one order.
+customer_zip_code_prefix,str,excluded: location detail,First 5 digits of the customer's zip code.,customers.csv,Turned into 5-character text so leading zeros stay,Used to look up location. Too many values to use directly.
+customer_city,str,excluded: location detail,Customer's city.,customers.csv,"Lowercase, trimmed",Too many values. State is used instead.
+customer_state,str,feature,Customer's state (2 letters).,customers.csv,"Uppercase, trimmed",Where the package has to go.
+customer_lat,float64,excluded: location detail,Approximate latitude of the customer's zip prefix.,geolocation_zip_prefix.csv,Joined on zip prefix,Only used to compute distance. Kept out of the model for privacy.
+customer_lng,float64,excluded: location detail,Approximate longitude of the customer's zip prefix.,geolocation_zip_prefix.csv,Joined on zip prefix,Only used to compute distance. Kept out of the model for privacy.
+order_item_count,float64,feature,Number of items in the order.,order_items.csv,Count of item rows per order_id,Blank for the 209 orders with no items.
+product_count,float64,excluded: redundant,Number of different products in the order.,order_items.csv,Distinct product_id per order_id,Overlaps with order_item_count.
+seller_count,float64,feature,Number of different sellers in the order.,order_items.csv,Distinct seller_id per order_id,Orders with more than one seller may ship in pieces.
+category_count,float64,excluded: redundant,Number of different product categories.,"order_items.csv, products.csv, translations",Distinct English category per order_id,Overlaps with main_category.
+seller_state_count,float64,excluded: redundant,Number of different seller states.,"order_items.csv, sellers.csv",Distinct seller_state per order_id,Overlaps with main_seller_state and seller_count.
+item_price_total,float64,feature,"Total price of the items, in Brazilian reals.",order_items.csv,Sum of price per order_id,Skewed by a few very expensive items.
+freight_total,float64,feature,"Total shipping charge, in Brazilian reals.",order_items.csv,Sum of freight_value per order_id,108 items have zero freight.
+product_weight_mean_g,float64,feature,Average product weight in grams.,products.csv via order_items.csv,Mean of product_weight_g per order_id,One product has no weight.
+payment_record_count,int64,excluded: redundant,Number of payment rows.,order_payments.csv,Count per order_id,Overlaps with the payment features used.
+payment_total,float64,excluded: redundant,"Total amount paid, in Brazilian reals.",order_payments.csv,Sum of payment_value per order_id,Close to item_price_total plus freight_total.
+payment_installments_max,int64,feature,Most installments used on any payment.,order_payments.csv,Max per order_id,Known at checkout.
+payment_type_count,int64,excluded: redundant,Number of different payment types.,order_payments.csv,Distinct payment_type per order_id,main_payment_type is used instead.
+review_record_count,float64,excluded: leakage,Number of reviews.,order_reviews.csv,Count per order_id,Reviews are written after delivery.
+review_score_mean,float64,excluded: leakage,Average review score (1 to 5).,order_reviews.csv,Mean per order_id,"Written after delivery, so it would leak the answer."
+review_comment_present,float64,excluded: leakage,1 if the customer wrote a review comment.,order_reviews.csv,Max of a 0/1 flag per order_id,Written after delivery.
+purchase_month,int32,feature,Month the order was placed (1 to 12).,orders.csv,Month of order_purchase_timestamp,Captures busy seasons.
+purchase_dayofweek,int32,feature,Day of week the order was placed (0 = Monday).,orders.csv,Day of week of order_purchase_timestamp,Weekend orders may wait longer to ship.
+promised_delivery_days,int64,feature,Days between purchase and the promised delivery date.,orders.csv,"Estimated delivery date minus purchase time, whole days",Known at checkout.
+delivery_days,float64,excluded: leakage,Days from purchase to actual delivery.,orders.csv,"Delivered date minus purchase time, whole days",Basically the answer. Blank when not delivered.
+delivered_late,Int64,target,"1 if delivered after the promised date, 0 if on time or early.",orders.csv,"Delivered date > estimated date, only for delivered orders",Blank for the 778 undelivered orders. About 7.9% are 1.
+main_category,str,feature,English category of the highest-priced item.,"order_items.csv, products.csv, translations",Highest-priced item per order; missing category set to 'unknown',Blank for orders with no items.
+main_seller_id,str,excluded: ID,Seller of the highest-priced item.,order_items.csv,Highest-priced item per order,Too many sellers to use directly.
+main_seller_state,str,feature,State of the main seller.,sellers.csv,"Uppercase, trimmed; from the highest-priced item",Where the package ships from.
+seller_lat,float64,excluded: location detail,Approximate latitude of the main seller's zip prefix.,geolocation_zip_prefix.csv,Joined on seller zip prefix,Only used to compute distance.
+seller_lng,float64,excluded: location detail,Approximate longitude of the main seller's zip prefix.,geolocation_zip_prefix.csv,Joined on seller zip prefix,Only used to compute distance.
+main_payment_type,str,feature,"Payment type with the biggest payment (credit_card, boleto, voucher, etc.).",order_payments.csv,Largest payment_value per order,"Boleto has to be paid and cleared first, which might slow things down."
+seller_customer_distance_km,float64,feature,"Straight-line distance between the customer and the main seller, in km.",geolocation_zip_prefix.csv,Haversine formula on zip-prefix latitude and longitude,Blank for about 1.4% of orders. Locations are approximate.
+same_state,Int64,feature,1 if the customer and main seller are in the same state.,"customers.csv, sellers.csv",customer_state equals main_seller_state,Blank when there's no seller.
+carrier_date_anomaly,int64,"flag, not used",1 if carrier pickup is after customer delivery.,orders.csv,Carrier date > delivered date,"11 orders. Built from delivery dates, so not a predictor."
