@@ -1,0 +1,4 @@
+model,accuracy,precision,recall,f1,roc_auc,avg_precision
+Baseline (always on time),0.945,0.0,0.0,0.0,0.5,0.055
+Logistic regression,0.863,0.119,0.232,0.158,0.741,0.13
+Random forest,0.938,0.128,0.022,0.038,0.589,0.076
