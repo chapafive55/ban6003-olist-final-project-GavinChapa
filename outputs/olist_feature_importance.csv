@@ -1,0 +1,16 @@
+feature,auc_drop_when_shuffled,std
+promised_delivery_days,0.3022,0.0147
+main_seller_state,0.0232,0.0038
+main_payment_type,0.0042,0.0018
+seller_count,0.004,0.0023
+main_category,0.0039,0.0033
+purchase_dayofweek,0.0036,0.0017
+order_item_count,0.0007,0.0018
+product_weight_mean_g,0.0,0.0013
+item_price_total,-0.0003,0.0012
+payment_installments_max,-0.0013,0.0009
+purchase_month,-0.0029,0.0033
+freight_total,-0.0038,0.0004
+customer_state,-0.0064,0.007
+seller_customer_distance_km,-0.0244,0.0043
+same_state,-0.0409,0.0083

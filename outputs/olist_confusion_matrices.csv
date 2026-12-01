@@ -1,0 +1,4 @@
+model,"on time, predicted on time (correct)","on time, predicted late (false alarm)","late, predicted on time (missed)","late, predicted late (caught)"
+Baseline (always on time),4578,0,267,0
+Logistic regression,4121,457,205,62
+Random forest,4537,41,261,6
